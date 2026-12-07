@@ -729,8 +729,8 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
 def launch_app() -> None:
     demo, _ = create_app()
     launch_kwargs: dict[str, Any] = {
-        "server_name": os.getenv("GRADIO_SERVER_NAME", "0.0.0.0"),
-        "server_port": int(os.getenv("GRADIO_SERVER_PORT", "7860")),
+        "server_name": os.getenv("GRADIO_SERVER_NAME") or "0.0.0.0",
+        "server_port": int(os.getenv("GRADIO_SERVER_PORT") or "7860"),
     }
     if "theme" not in inspect.signature(gr.Blocks.__init__).parameters:
         launch_kwargs["theme"] = gr.themes.Soft(primary_hue="blue", secondary_hue="slate")
