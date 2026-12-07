@@ -639,11 +639,14 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
         for trig in (eh_refresh_btn.click, eh_search.change, eh_status_f.change):
             trig(_history_rows, inputs=[eh_status_f, eh_search], outputs=[eh_df])
 
-        eh_df.select(
-            lambda tbl, evt: int(tbl.iloc[evt.index[0], 0]) if hasattr(tbl, "iloc") else int(tbl[evt.index[0]][0]),
-            inputs=[eh_df],
-            outputs=[eh_id],
-        )
+        def _select_eh_row(tbl, evt: gr.SelectData):
+            try:
+                idx = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
+                return int(tbl.iloc[idx, 0]) if hasattr(tbl, "iloc") else int(tbl[idx][0])
+            except Exception:
+                return None
+
+        eh_df.select(_select_eh_row, inputs=[eh_df], outputs=[eh_id])
 
         def _change_status(eid_val, new_st, f_st, f_q):
             if not eid_val:
