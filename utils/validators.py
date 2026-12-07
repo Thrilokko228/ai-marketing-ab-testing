@@ -33,25 +33,37 @@ def validate_experiment_inputs(
     creative_a_image: str = "",
     creative_b_image: str = "",
 ) -> dict[str, str]:
+    errors: list[str] = []
     clean_name = (name or "").strip()
     if not clean_name:
-        raise ValidationError("Experiment name is required.")
+        errors.append("Experiment Name is required")
     if not (objective or "").strip():
-        raise ValidationError("Campaign objective is required.")
+        errors.append("Campaign Objective is required")
     if not (target_audience or "").strip():
-        raise ValidationError("Target audience is required.")
+        errors.append("Target Audience is required")
     if not (platform or "").strip():
-        raise ValidationError("Campaign platform is required.")
+        errors.append("Campaign Platform is required")
 
-    s_date = validate_date_str(start_date, "Start date")
-    e_date = validate_date_str(end_date, "End date")
-    if e_date < s_date:
-        raise ValidationError("End date cannot be earlier than start date.")
+    s_date = ""
+    e_date = ""
+    try:
+        s_date = validate_date_str(start_date, "Start Date")
+    except ValidationError as exc:
+        errors.append(str(exc))
+    try:
+        e_date = validate_date_str(end_date, "End Date")
+    except ValidationError as exc:
+        errors.append(str(exc))
+    if s_date and e_date and e_date < s_date:
+        errors.append("End Date cannot be earlier than Start Date")
 
     if not (creative_a_text.strip() or creative_a_image.strip()):
-        raise ValidationError("Creative A requires either text copy or an uploaded image.")
+        errors.append("Variant A (Control) requires either text/copy or an uploaded image")
     if not (creative_b_text.strip() or creative_b_image.strip()):
-        raise ValidationError("Creative B requires either text copy or an uploaded image.")
+        errors.append("Variant B (Challenger) requires either text/copy or an uploaded image")
+
+    if errors:
+        raise ValidationError("Please fix: " + "; ".join(errors) + ".")
 
     return {
         "name": clean_name,

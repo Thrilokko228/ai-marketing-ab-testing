@@ -33,10 +33,29 @@ CUSTOM_CSS = """
     color: #f8fafc;
     padding: 20px 24px;
     border-radius: 14px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
 }
 .ab-header h1 { margin: 0 0 6px 0; font-size: 1.65rem; color: #ffffff; }
 .ab-header p { margin: 0; color: #dbeafe; font-size: 0.95rem; }
+.quickstart-banner {
+    background: linear-gradient(90deg, rgba(30, 58, 138, 0.14), rgba(16, 185, 129, 0.14));
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.93rem;
+}
+.qs-step {
+    background: rgba(37, 99, 235, 0.15);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+}
 """
 
 
@@ -128,6 +147,14 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                 <h1>AI Marketing A/B Testing Platform</h1>
                 <p>Marketing Experimentation, Performance Metrics, Two-Proportion Statistical Testing &amp; Gemini Creative Intelligence</p>
             </div>
+            <div class="quickstart-banner">
+                <strong>Quick-Start Guide:</strong>
+                <span class="qs-step">1. Define Variant A &amp; B</span>
+                <span>&rarr;</span>
+                <span class="qs-step">2. Enter Campaign Numbers</span>
+                <span>&rarr;</span>
+                <span class="qs-step">3. View Statistical Winner</span>
+            </div>
             """
         )
 
@@ -168,28 +195,53 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             # 2. CREATE EXPERIMENT
             with gr.Tab("Create Experiment", id="tab_create"):
                 with gr.Row():
-                    ce_name = gr.Textbox(label="Experiment Name", placeholder="e.g. Q4 Pricing Headline A/B Test")
-                    ce_type = gr.Dropdown(choices=EXPERIMENT_TYPES, value=EXPERIMENT_TYPES[0], label="Experiment Type")
+                    ce_fill_sample_btn = gr.Button("Fill Sample Experiment")
+                    ce_type_hint = gr.Markdown(
+                        "Tip: Select **Image advertisement comparison** to upload & preview image ads side by side."
+                    )
                 with gr.Row():
-                    ce_objective = gr.Textbox(label="Campaign Objective", placeholder="e.g. Maximize free trial signups")
-                    ce_audience = gr.Textbox(label="Target Audience", placeholder="e.g. SaaS Founders & Marketing Leads")
+                    ce_name = gr.Textbox(label="Experiment Name *", placeholder="e.g. Q4 Pricing Headline A/B Test")
+                    ce_type = gr.Dropdown(choices=EXPERIMENT_TYPES, value=EXPERIMENT_TYPES[0], label="Experiment Type *")
+                with gr.Row():
+                    ce_objective = gr.Textbox(label="Campaign Objective *", placeholder="e.g. Maximize free trial signups")
+                    ce_audience = gr.Textbox(label="Target Audience *", placeholder="e.g. SaaS Founders & Marketing Leads")
                     ce_platform = gr.Dropdown(
                         choices=PLATFORMS,
                         value=settings.get("default_platform", "Meta Ads"),
                         allow_custom_value=True,
-                        label="Campaign Platform",
+                        label="Campaign Platform *",
                     )
-                ce_desc = gr.Textbox(label="Campaign Description", lines=2)
+                ce_desc = gr.Textbox(label="Campaign Description (Optional)", placeholder="Brief context on what hypothesis this A/B test evaluates...", lines=2)
                 with gr.Row():
-                    ce_start = gr.Textbox(label="Start Date (YYYY-MM-DD)", value="2026-12-01")
-                    ce_end = gr.Textbox(label="End Date (YYYY-MM-DD)", value="2026-12-15")
+                    ce_start = gr.Textbox(label="Start Date (YYYY-MM-DD) *", value="2026-12-01")
+                    ce_end = gr.Textbox(label="End Date (YYYY-MM-DD) *", value="2026-12-15")
                 with gr.Row():
                     with gr.Column():
-                        ce_a_text = gr.Textbox(label="Creative A — Text / Copy", lines=4)
-                        ce_a_img = gr.Image(label="Creative A — Image (Optional)", type="filepath")
+                        ce_a_text = gr.Textbox(
+                            label="Variant A (Control — Headline, Copy, or Visual Concept) *",
+                            placeholder="e.g., Automate Weekly Reporting in Minutes — Start Your Free Trial Today",
+                            lines=4,
+                        )
+                        ce_a_img = gr.Image(
+                            label="Variant A (Control) — Image Upload (Optional)",
+                            type="filepath",
+                            visible=True,
+                        )
                     with gr.Column():
-                        ce_b_text = gr.Textbox(label="Creative B — Text / Copy", lines=4)
-                        ce_b_img = gr.Image(label="Creative B — Image (Optional)", type="filepath")
+                        ce_b_text = gr.Textbox(
+                            label="Variant B (Challenger — Headline, Copy, or Visual Concept) *",
+                            placeholder="e.g., Cut Reporting Time by 60% — Try Free for 14 Days (No Card Needed)",
+                            lines=4,
+                        )
+                        ce_b_img = gr.Image(
+                            label="Variant B (Challenger) — Image Upload (Optional)",
+                            type="filepath",
+                            visible=True,
+                        )
+                gr.Markdown("#### Side-by-Side Variant Preview")
+                with gr.Row():
+                    ce_preview_a_md = gr.Markdown("**Variant A (Control):** _Enter copy or upload an image above_")
+                    ce_preview_b_md = gr.Markdown("**Variant B (Challenger):** _Enter copy or upload an image above_")
                 with gr.Row():
                     ce_save_draft_btn = gr.Button("Create as Draft")
                     ce_save_active_btn = gr.Button("Create & Activate Experiment", variant="primary")
@@ -203,13 +255,13 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     value=init_choices[0] if init_choices else None,
                     label="Select Experiment",
                 )
-                cc_load_btn = gr.Button("Load Creatives & Diff")
+                cc_load_btn = gr.Button("Load Variants & Diff")
                 with gr.Row():
-                    cc_a_md = gr.Markdown("**Creative A:** —")
-                    cc_b_md = gr.Markdown("**Creative B:** —")
+                    cc_a_md = gr.Markdown("**Variant A (Control):** —")
+                    cc_b_md = gr.Markdown("**Variant B (Challenger):** —")
                 with gr.Row():
-                    cc_a_img = gr.Image(label="Creative A Image", interactive=False)
-                    cc_b_img = gr.Image(label="Creative B Image", interactive=False)
+                    cc_a_img = gr.Image(label="Variant A (Control) Image", interactive=False)
+                    cc_b_img = gr.Image(label="Variant B (Challenger) Image", interactive=False)
                 cc_diff_md = gr.Markdown("")
                 cc_qual_btn = gr.Button("Get Gemini Qualitative Review", variant="primary")
                 cc_qual_md = gr.Markdown("")
@@ -217,7 +269,7 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             # 4. MARKETING COPY GENERATOR
             with gr.Tab("Marketing Copy Generator", id="tab_copy_gen"):
                 with gr.Row():
-                    mg_brief = gr.Textbox(label="Product / Campaign Brief", lines=3, placeholder="Describe product, offer, and key benefit...")
+                    mg_brief = gr.Textbox(label="Product / Campaign Brief *", lines=3, placeholder="Describe your product, offer, and key customer benefit...")
                     mg_type = gr.Dropdown(choices=COPY_TYPES, value=COPY_TYPES[0], label="Marketing Copy Type")
                 with gr.Row():
                     mg_obj = gr.Textbox(label="Campaign Objective", value="Increase conversions")
@@ -225,43 +277,54 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     mg_plat = gr.Dropdown(choices=PLATFORMS, value="Meta Ads", allow_custom_value=True, label="Platform")
                     mg_tone = gr.Textbox(label="Brand Tone", value="Clear, confident, benefit-led")
                 with gr.Row():
-                    mg_gen_btn = gr.Button("Generate Creative A & B with Gemini", variant="primary")
-                    mg_send_btn = gr.Button("Send to Create Experiment")
+                    mg_gen_btn = gr.Button("Generate Variant A & B with Gemini", variant="primary")
+                    mg_send_btn = gr.Button("Use These Variants in Create Experiment")
                 mg_status = gr.Markdown("")
                 with gr.Row():
-                    mg_out_a = gr.Textbox(label="Generated Creative A", lines=5)
-                    mg_out_b = gr.Textbox(label="Generated Creative B", lines=5)
+                    mg_out_a = gr.Textbox(
+                        label="Variant A (Control — Headline, Copy, or Visual Concept)",
+                        placeholder="Generated Control variant will appear here...",
+                        lines=5,
+                    )
+                    mg_out_b = gr.Textbox(
+                        label="Variant B (Challenger — Headline, Copy, or Visual Concept)",
+                        placeholder="Generated Challenger variant will appear here...",
+                        lines=5,
+                    )
                 mg_feedback_md = gr.Markdown("")
 
             # 5. PERFORMANCE ANALYTICS
             with gr.Tab("Performance Analytics", id="tab_perf"):
-                pa_exp = gr.Dropdown(
-                    choices=init_choices,
-                    value=init_choices[0] if init_choices else None,
-                    label="Select Experiment",
-                )
-                pa_load_btn = gr.Button("Load Experiment Metrics")
+                with gr.Row():
+                    pa_exp = gr.Dropdown(
+                        choices=init_choices,
+                        value=init_choices[0] if init_choices else None,
+                        label="Select Experiment",
+                        scale=3,
+                    )
+                    pa_load_btn = gr.Button("Load Experiment Metrics", scale=1)
+                    pa_load_sample_btn = gr.Button("Load Sample Campaign Numbers", scale=1)
                 with gr.Row():
                     with gr.Column():
-                        gr.Markdown("#### Creative A Metrics")
-                        pa_a_imp = gr.Number(label="A Impressions", value=0, precision=0)
-                        pa_a_clk = gr.Number(label="A Clicks", value=0, precision=0)
-                        pa_a_conv = gr.Number(label="A Conversions", value=0, precision=0)
-                        pa_a_eng = gr.Number(label="A Engagements", value=0, precision=0)
-                        pa_a_sp = gr.Number(label="A Spend ($)", value=0.0)
-                        pa_a_rev = gr.Number(label="A Revenue ($)", value=0.0)
+                        gr.Markdown("#### Variant A (Control) Metrics")
+                        pa_a_imp = gr.Number(label="Variant A Impressions", value=0, precision=0)
+                        pa_a_clk = gr.Number(label="Variant A Clicks", value=0, precision=0)
+                        pa_a_conv = gr.Number(label="Variant A Conversions", value=0, precision=0)
+                        pa_a_eng = gr.Number(label="Variant A Engagements", value=0, precision=0)
+                        pa_a_sp = gr.Number(label="Variant A Spend ($)", value=0.0)
+                        pa_a_rev = gr.Number(label="Variant A Revenue ($)", value=0.0)
                     with gr.Column():
-                        gr.Markdown("#### Creative B Metrics")
-                        pa_b_imp = gr.Number(label="B Impressions", value=0, precision=0)
-                        pa_b_clk = gr.Number(label="B Clicks", value=0, precision=0)
-                        pa_b_conv = gr.Number(label="B Conversions", value=0, precision=0)
-                        pa_b_eng = gr.Number(label="B Engagements", value=0, precision=0)
-                        pa_b_sp = gr.Number(label="B Spend ($)", value=0.0)
-                        pa_b_rev = gr.Number(label="B Revenue ($)", value=0.0)
+                        gr.Markdown("#### Variant B (Challenger) Metrics")
+                        pa_b_imp = gr.Number(label="Variant B Impressions", value=0, precision=0)
+                        pa_b_clk = gr.Number(label="Variant B Clicks", value=0, precision=0)
+                        pa_b_conv = gr.Number(label="Variant B Conversions", value=0, precision=0)
+                        pa_b_eng = gr.Number(label="Variant B Engagements", value=0, precision=0)
+                        pa_b_sp = gr.Number(label="Variant B Spend ($)", value=0.0)
+                        pa_b_rev = gr.Number(label="Variant B Revenue ($)", value=0.0)
                 pa_save_btn = gr.Button("Save Performance Metrics", variant="primary")
                 pa_status = gr.Markdown("")
                 pa_table = gr.Dataframe(
-                    headers=["Metric", "Creative A", "Creative B"],
+                    headers=["Metric", "Variant A (Control)", "Variant B (Challenger)"],
                     interactive=False,
                 )
                 with gr.Row():
@@ -280,7 +343,8 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     sa_alpha = gr.Number(label="Significance Alpha", value=float(settings.get("significance_level", "0.05")))
                     sa_days = gr.Number(label="Observed Days", value=7, precision=0)
                     sa_run_btn = gr.Button("Run Statistical Test", variant="primary")
-                sa_report_md = gr.Markdown("Select an experiment and click **Run Statistical Test**.")
+                    sa_sample_btn = gr.Button("Load Sample Campaign Numbers")
+                sa_report_md = gr.Markdown("Select an experiment and click **Run Statistical Test** (or click **Load Sample Campaign Numbers**).")
                 with gr.Row():
                     sa_save_res_btn = gr.Button("Save Result Snapshot")
                     sa_export_md_btn = gr.Button("Export Experiment Report (.md)")
@@ -388,6 +452,64 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             outputs=[dash_status, dash_kpis, dash_ctr_plot, dash_cvr_plot, dash_spend_plot, dash_trend_plot, dash_best_df, cc_exp, pa_exp, sa_exp, eh_df],
         )
 
+        def _update_variant_previews(etype: str, a_txt: str, b_txt: str, a_img: str | None, b_img: str | None):
+            is_img_cmp = etype == "Image advertisement comparison"
+            hint = (
+                "**Image Ad Mode Active:** Upload Variant A & B images below (or add text concepts) to compare them side by side."
+                if is_img_cmp
+                else "Tip: Select **Image advertisement comparison** to upload & preview image ads side by side."
+            )
+            a_img_note = " | _Image attached_" if a_img else ""
+            b_img_note = " | _Image attached_" if b_img else ""
+            prev_a = f"**Variant A (Control{a_img_note}):**\n\n{a_txt.strip() or '_Enter copy or upload an image above_'}"
+            prev_b = f"**Variant B (Challenger{b_img_note}):**\n\n{b_txt.strip() or '_Enter copy or upload an image above_'}"
+            return hint, prev_a, prev_b
+
+        for trig in (ce_type.change, ce_a_text.change, ce_b_text.change, ce_a_img.change, ce_b_img.change):
+            trig(
+                _update_variant_previews,
+                inputs=[ce_type, ce_a_text, ce_b_text, ce_a_img, ce_b_img],
+                outputs=[ce_type_hint, ce_preview_a_md, ce_preview_b_md],
+            )
+
+        def _fill_sample_experiment():
+            a_sample = "Automate Weekly Operations Reporting in Minutes — Start Your Free Trial"
+            b_sample = "Cut Reporting Time by 60% — Try Free for 14 Days (No Credit Card Needed)"
+            return (
+                "Q4 SaaS Free-Trial Headline Test",
+                "Marketing headline comparison",
+                "Increase Free Trial Signups",
+                "B2B Operations Managers & Team Leads",
+                "LinkedIn Ads",
+                "Testing clarity-led headline (Variant A) vs. quantified-savings + low-friction trial headline (Variant B).",
+                "2026-12-01",
+                "2026-12-15",
+                a_sample,
+                b_sample,
+                f"**Variant A (Control):**\n\n{a_sample}",
+                f"**Variant B (Challenger):**\n\n{b_sample}",
+                "Sample experiment filled. Click **Create & Activate Experiment** to save it.",
+            )
+
+        ce_fill_sample_btn.click(
+            _fill_sample_experiment,
+            outputs=[
+                ce_name,
+                ce_type,
+                ce_objective,
+                ce_audience,
+                ce_platform,
+                ce_desc,
+                ce_start,
+                ce_end,
+                ce_a_text,
+                ce_b_text,
+                ce_preview_a_md,
+                ce_preview_b_md,
+                ce_status,
+            ],
+        )
+
         def _create_exp(name, etype, obj, aud, plat, desc, sdate, edate, ca_txt, cb_txt, ca_img, cb_img, activate: bool):
             try:
                 exp = svc.manager.create_experiment(
@@ -442,8 +564,8 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             img_a = va["image_path"] if va["image_path"] and os.path.exists(va["image_path"]) else None
             img_b = vb["image_path"] if vb["image_path"] and os.path.exists(vb["image_path"]) else None
             return (
-                f"### Creative A\n{va['creative_text'] or '_Image only_'}",
-                f"### Creative B\n{vb['creative_text'] or '_Image only_'}",
+                f"### Variant A (Control)\n{va['creative_text'] or '_Image only_'}",
+                f"### Variant B (Challenger)\n{vb['creative_text'] or '_Image only_'}",
                 img_a,
                 img_b,
                 f"**Detected Text Differences:** {diff}",
@@ -507,10 +629,37 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             inputs=[mg_brief, mg_type, mg_obj, mg_aud, mg_plat, mg_tone],
             outputs=[mg_status, mg_out_a, mg_out_b, mg_feedback_md],
         )
+        def _send_generated_to_create(a_txt: str, b_txt: str, obj: str, aud: str, plat: str):
+            a_clean = (a_txt or "").strip()
+            b_clean = (b_txt or "").strip()
+            if not a_clean or not b_clean:
+                return (
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    gr.update(),
+                    "**Missing Variants:** Generate or enter both Variant A and Variant B before sending to Create Experiment.",
+                )
+            return (
+                a_clean,
+                b_clean,
+                obj,
+                aud,
+                plat,
+                f"**Variant A (Control):**\n\n{a_clean}",
+                f"**Variant B (Challenger):**\n\n{b_clean}",
+                gr.Tabs(selected="tab_create"),
+                "Loaded Variant A & B into Create Experiment.",
+            )
+
         mg_send_btn.click(
-            lambda a, b, o, au, pl: (a, b, o, au, pl, gr.Tabs(selected="tab_create")),
+            _send_generated_to_create,
             inputs=[mg_out_a, mg_out_b, mg_obj, mg_aud, mg_plat],
-            outputs=[ce_a_text, ce_b_text, ce_objective, ce_audience, ce_platform, main_tabs],
+            outputs=[ce_a_text, ce_b_text, ce_objective, ce_audience, ce_platform, ce_preview_a_md, ce_preview_b_md, main_tabs, mg_status],
         )
 
         def _metrics_table(exp: dict[str, Any]):
@@ -559,10 +708,16 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
         def _save_perf_metrics(choice, ai, ac, acv, ae, asp, arev, bi, bc, bcv, be, bsp, brev):
             eid = _parse_exp_choice(choice)
             if not eid:
-                return "Select an experiment first.", [], None, None
+                return "**Missing Experiment:** Select (or create) an experiment before saving campaign numbers.", [], None, None
             try:
-                svc.manager.update_variant_metrics(experiment_id=eid, variant_label="A", impressions=ai, clicks=ac, conversions=acv, engagements=ae, spend=asp, revenue=arev)
-                svc.manager.update_variant_metrics(experiment_id=eid, variant_label="B", impressions=bi, clicks=bc, conversions=bcv, engagements=be, spend=bsp, revenue=brev)
+                try:
+                    svc.manager.update_variant_metrics(experiment_id=eid, variant_label="A", impressions=ai, clicks=ac, conversions=acv, engagements=ae, spend=asp, revenue=arev)
+                except (ValidationError, ValueError) as exc:
+                    raise ValidationError(f"Variant A (Control): {exc}") from exc
+                try:
+                    svc.manager.update_variant_metrics(experiment_id=eid, variant_label="B", impressions=bi, clicks=bc, conversions=bcv, engagements=be, spend=bsp, revenue=brev)
+                except (ValidationError, ValueError) as exc:
+                    raise ValidationError(f"Variant B (Challenger): {exc}") from exc
             except (ValidationError, ValueError) as exc:
                 return f"**Metric Validation Error:** {exc}", gr.update(), gr.update(), gr.update()
             exp = svc.db.get_experiment(eid)
@@ -573,6 +728,38 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             _save_perf_metrics,
             inputs=[pa_exp, pa_a_imp, pa_a_clk, pa_a_conv, pa_a_eng, pa_a_sp, pa_a_rev, pa_b_imp, pa_b_clk, pa_b_conv, pa_b_eng, pa_b_sp, pa_b_rev],
             outputs=[pa_status, pa_table, pa_ctr_plot, pa_cvr_plot],
+        )
+
+        def _load_sample_perf_numbers(choice: str | None):
+            eid = _parse_exp_choice(choice)
+            if not eid or not svc.db.get_experiment(eid):
+                ids = svc.manager.load_sample_demo_data()
+                eid = ids[0]
+            svc.manager.update_variant_metrics(experiment_id=eid, variant_label="A", impressions=4000, clicks=120, conversions=14, engagements=180, spend=390.0, revenue=1680.0)
+            svc.manager.update_variant_metrics(experiment_id=eid, variant_label="B", impressions=4000, clicks=184, conversions=32, engagements=260, spend=390.0, revenue=3840.0)
+            exp = svc.db.get_experiment(eid)
+            c1, c2 = svc.analytics.build_ctr_cvr_comparison_chart(exp)
+            d1, d2, d3 = _refresh_exp_dropdowns()
+            return (
+                4000, 120, 14, 180, 390.0, 1680.0,
+                4000, 184, 32, 260, 390.0, 3840.0,
+                f"Loaded & saved sample campaign numbers for **#{eid} — {exp['name']}**.",
+                _metrics_table(exp),
+                c1,
+                c2,
+                d1,
+                d2,
+                d3,
+            )
+
+        pa_load_sample_btn.click(
+            _load_sample_perf_numbers,
+            inputs=[pa_exp],
+            outputs=[
+                pa_a_imp, pa_a_clk, pa_a_conv, pa_a_eng, pa_a_sp, pa_a_rev,
+                pa_b_imp, pa_b_clk, pa_b_conv, pa_b_eng, pa_b_sp, pa_b_rev,
+                pa_status, pa_table, pa_ctr_plot, pa_cvr_plot, cc_exp, pa_exp, sa_exp,
+            ],
         )
 
         def _format_stats_report(res: dict[str, Any]) -> str:
@@ -601,11 +788,29 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
         def _run_stats(choice: str | None, alpha: float, days: int):
             eid = _parse_exp_choice(choice)
             if not eid or not (exp := svc.db.get_experiment(eid)):
-                return "Select an experiment first."
+                return "**Missing Experiment:** Select an experiment first (or click **Load Sample Campaign Numbers**)."
             res = svc.stats.analyze_experiment(exp, alpha=float(alpha), observed_days=int(days))
             return _format_stats_report(res)
 
         sa_run_btn.click(_run_stats, inputs=[sa_exp, sa_alpha, sa_days], outputs=[sa_report_md])
+
+        def _load_sample_and_run_stats(choice: str | None, alpha: float, days: int):
+            eid = _parse_exp_choice(choice)
+            if not eid or not svc.db.get_experiment(eid):
+                ids = svc.manager.load_sample_demo_data()
+                eid = ids[0]
+            svc.manager.update_variant_metrics(experiment_id=eid, variant_label="A", impressions=4000, clicks=120, conversions=14, engagements=180, spend=390.0, revenue=1680.0)
+            svc.manager.update_variant_metrics(experiment_id=eid, variant_label="B", impressions=4000, clicks=184, conversions=32, engagements=260, spend=390.0, revenue=3840.0)
+            exp = svc.db.get_experiment(eid)
+            res = svc.stats.analyze_experiment(exp, alpha=float(alpha), observed_days=int(days))
+            d1, d2, d3 = _refresh_exp_dropdowns()
+            return _format_stats_report(res), d1, d2, d3, f"Loaded sample campaign numbers for **#{eid} — {exp['name']}**."
+
+        sa_sample_btn.click(
+            _load_sample_and_run_stats,
+            inputs=[sa_exp, sa_alpha, sa_days],
+            outputs=[sa_report_md, cc_exp, pa_exp, sa_exp, sa_status],
+        )
 
         def _save_stats_snapshot(choice: str | None, alpha: float, days: int):
             eid = _parse_exp_choice(choice)
