@@ -61,7 +61,7 @@ class MarketingGeneratorModule:
         if not product_or_offer.strip():
             raise ValueError("Please describe your product, offer, or campaign brief.")
 
-        chosen_model = model_name or self.db.get_setting("gemini_model", "gemini-2.5-flash")
+        chosen_model = model_name or self.db.get_setting("gemini_model", "gemini-3.5-flash-lite")
         system_instruction = (
             "You are a Senior Performance Marketing Copywriter. Generate two distinct A/B test variations "
             "(Creative A: control/clarity-first angle; Creative B: contrasting value-proposition or urgency angle). "
@@ -130,7 +130,7 @@ class MarketingGeneratorModule:
         if not creative_a.strip() or not creative_b.strip():
             raise ValueError("Both Creative A and Creative B text are required for qualitative evaluation.")
 
-        chosen_model = model_name or self.db.get_setting("gemini_model", "gemini-2.5-flash")
+        chosen_model = model_name or self.db.get_setting("gemini_model", "gemini-3.5-flash-lite")
         system_instruction = (
             "You are a Marketing Creative Reviewer. Provide qualitative feedback comparing Creative A and Creative B "
             "on clarity, messaging, audience relevance, and brand consistency. Do NOT fabricate CTR/conversion predictions. "

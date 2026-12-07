@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 DEFAULT_SETTINGS: dict[str, str] = {
-    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "significance_level": "0.05",
     "statistical_power": "0.80",
     "default_platform": "Meta Ads",

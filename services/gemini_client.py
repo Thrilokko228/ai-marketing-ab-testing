@@ -8,10 +8,19 @@ import re
 from typing import Any
 
 DEFAULT_TEXT_MODELS: list[str] = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
 ]
+
+
+def format_api_error(exc: Exception) -> str:
+    parts = [f"{type(exc).__name__}: {exc}"]
+    for attr in ("status_code", "code", "status", "details", "response_json"):
+        val = getattr(exc, attr, None)
+        if val is not None:
+            parts.append(f"{attr}={val}")
+    return " | ".join(parts)
 
 
 class GeminiAPIError(Exception):
@@ -77,7 +86,7 @@ class GeminiClientService:
         except GeminiAPIError:
             raise
         except Exception as exc:
-            raise GeminiAPIError(f"Failed to list Gemini models: {exc}") from exc
+            raise GeminiAPIError(f"Failed to list Gemini models: {format_api_error(exc)}") from exc
         return sorted(set(models))
 
     def test_connection(self) -> dict[str, Any]:
@@ -96,7 +105,7 @@ class GeminiClientService:
         model_name: str | None = None,
         temperature: float = 0.4,
     ) -> dict[str, Any]:
-        model = _normalize_model_name(model_name or os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+        model = _normalize_model_name(model_name or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
         client, types = self._create_client()
         try:
             response = client.models.generate_content(
@@ -109,7 +118,7 @@ class GeminiClientService:
                 ),
             )
         except Exception as exc:
-            raise GeminiAPIError(f"Gemini API call failed ({model}): {exc}") from exc
+            raise GeminiAPIError(f"Gemini API call failed ({model}): {format_api_error(exc)}") from exc
 
         raw_text = getattr(response, "text", None) or ""
         if not raw_text:

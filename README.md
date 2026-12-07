@@ -79,7 +79,7 @@ cp .env.example .env
 Add your key to `.env`:
 ```env
 GEMINI_API_KEY=your_actual_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 Run locally:
 ```bash

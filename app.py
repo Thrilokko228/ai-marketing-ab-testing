@@ -195,7 +195,7 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             # 2. CREATE EXPERIMENT
             with gr.Tab("Create Experiment", id="tab_create"):
                 with gr.Row():
-                    ce_fill_sample_btn = gr.Button("Fill Sample Experiment")
+                    ce_fill_sample_btn = gr.Button("Fill Sample Data")
                     ce_type_hint = gr.Markdown(
                         "Tip: Select **Image advertisement comparison** to upload & preview image ads side by side."
                     )
@@ -278,7 +278,8 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     mg_tone = gr.Textbox(label="Brand Tone", value="Clear, confident, benefit-led")
                 with gr.Row():
                     mg_gen_btn = gr.Button("Generate Variant A & B with Gemini", variant="primary")
-                    mg_send_btn = gr.Button("Use These Variants in Create Experiment")
+                    mg_fill_sample_btn = gr.Button("Fill Sample Data")
+                    mg_send_btn = gr.Button("Use in Create Experiment")
                 mg_status = gr.Markdown("")
                 with gr.Row():
                     mg_out_a = gr.Textbox(
@@ -303,7 +304,7 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                         scale=3,
                     )
                     pa_load_btn = gr.Button("Load Experiment Metrics", scale=1)
-                    pa_load_sample_btn = gr.Button("Load Sample Campaign Numbers", scale=1)
+                    pa_load_sample_btn = gr.Button("Fill Sample Data", scale=1)
                 with gr.Row():
                     with gr.Column():
                         gr.Markdown("#### Variant A (Control) Metrics")
@@ -343,8 +344,8 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     sa_alpha = gr.Number(label="Significance Alpha", value=float(settings.get("significance_level", "0.05")))
                     sa_days = gr.Number(label="Observed Days", value=7, precision=0)
                     sa_run_btn = gr.Button("Run Statistical Test", variant="primary")
-                    sa_sample_btn = gr.Button("Load Sample Campaign Numbers")
-                sa_report_md = gr.Markdown("Select an experiment and click **Run Statistical Test** (or click **Load Sample Campaign Numbers**).")
+                    sa_sample_btn = gr.Button("Fill Sample Data")
+                sa_report_md = gr.Markdown("Select an experiment and click **Run Statistical Test** (or click **Fill Sample Data**).")
                 with gr.Row():
                     sa_save_res_btn = gr.Button("Save Result Snapshot")
                     sa_export_md_btn = gr.Button("Export Experiment Report (.md)")
@@ -378,7 +379,9 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                     "Required columns: `experiment_id, variant, date, impressions, clicks, conversions, spend, revenue` (optional: `engagements`)."
                 )
                 csv_file = gr.File(label="Upload CSV File", file_types=[".csv"])
-                csv_import_btn = gr.Button("Validate & Import CSV", variant="primary")
+                with gr.Row():
+                    csv_import_btn = gr.Button("Validate & Import CSV", variant="primary")
+                    csv_fill_sample_btn = gr.Button("Fill Sample Data")
                 csv_status = gr.Markdown("")
                 gr.Markdown("### Export Campaign Summaries")
                 csv_export_btn = gr.Button("Generate All-Experiments Summary CSV")
@@ -389,7 +392,7 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
                 with gr.Row():
                     set_model = gr.Dropdown(
                         choices=DEFAULT_TEXT_MODELS,
-                        value=settings.get("gemini_model", "gemini-2.5-flash"),
+                        value=settings.get("gemini_model", "gemini-3.5-flash-lite"),
                         allow_custom_value=True,
                         label="Gemini Model",
                     )
@@ -628,6 +631,18 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             _gen_marketing_copy,
             inputs=[mg_brief, mg_type, mg_obj, mg_aud, mg_plat, mg_tone],
             outputs=[mg_status, mg_out_a, mg_out_b, mg_feedback_md],
+        )
+        mg_fill_sample_btn.click(
+            lambda: (
+                "AI workflow automation tool that saves B2B operations teams 5 hours per week on client reporting",
+                "Marketing headlines",
+                "Increase Free Trial Signups",
+                "B2B Operations Managers & Team Leads",
+                "LinkedIn Ads",
+                "Clear, confident, ROI-focused",
+                "Sample marketing brief loaded.",
+            ),
+            outputs=[mg_brief, mg_type, mg_obj, mg_aud, mg_plat, mg_tone, mg_status],
         )
         def _send_generated_to_create(a_txt: str, b_txt: str, obj: str, aud: str, plat: str):
             a_clean = (a_txt or "").strip()
@@ -905,6 +920,24 @@ def create_app(services: MarketingPlatformServices | None = None) -> tuple[gr.Bl
             return f"Imported **{len(rows)}** validated row(s) across {len(affected_ids)} experiment(s).", _history_rows("All", "")
 
         csv_import_btn.click(_import_csv, inputs=[csv_file], outputs=[csv_status, eh_df])
+
+        def _fill_sample_csv():
+            exps = svc.db.list_experiments()
+            if not exps:
+                ids = svc.manager.load_sample_demo_data()
+                eid = ids[0]
+            else:
+                eid = exps[0]["id"]
+            sample_path = svc.db.exports_dir / "sample_daily_metrics.csv"
+            sample_path.write_text(
+                "experiment_id,variant,date,impressions,clicks,conversions,spend,revenue\n"
+                f"{eid},A,2026-12-01,1500,45,6,140.00,660.00\n"
+                f"{eid},B,2026-12-01,1500,68,12,140.00,1320.00\n",
+                encoding="utf-8",
+            )
+            return str(sample_path), f"Sample CSV loaded for Experiment #{eid}. Click **Validate & Import CSV**."
+
+        csv_fill_sample_btn.click(_fill_sample_csv, outputs=[csv_file, csv_status])
 
         def _export_csv_summaries():
             path = svc.reports.export_all_summaries_csv()
