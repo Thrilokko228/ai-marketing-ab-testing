@@ -111,17 +111,3 @@ git push -u origin main
 ```
 
 ---
-
-## Hugging Face Spaces Deployment
-
-Target Space: `https://huggingface.co/spaces/thrilokkotapati/ai-marketing-ab-testing`
-
-1. Create a new **Gradio** Space named `ai-marketing-ab-testing` at `https://huggingface.co/thrilokkotapati`.
-2. Push this repository:
-```bash
-git remote add hf https://huggingface.co/spaces/thrilokkotapati/ai-marketing-ab-testing
-git push hf main
-```
-3. Add Secret `GEMINI_API_KEY` in **Space Settings → Variables and secrets**.
-4. *(Optional)* Enable **Persistent Storage** (`/data`) so SQLite experiments, metrics, daily performance, and uploaded images persist across container restarts.
-5. Verify API connectivity in **Settings → Test Gemini API & Discover Models**.
